@@ -179,18 +179,18 @@ def _process_file(filename, args):
         return _error('Cannot use --in-place with stdin')
 
     # Read input
-    if filename == '-':  # read from stdin
-        wrapper = TextIOWrapper(sys.stdin.buffer, encoding=args.encoding)
-        try:
-            data = wrapper.read()
-        finally:
-            wrapper.detach()
-    else:
-        try:
+    try:
+        if filename == '-':
+            wrapper = TextIOWrapper(sys.stdin.buffer, encoding=args.encoding)
+            try:
+                data = wrapper.read()
+            finally:
+                wrapper.detach()
+        else:
             with open(filename, encoding=args.encoding) as f:
                 data = ''.join(f.readlines())
-        except OSError as e:
-            return _error(f'Failed to read {filename}: {e}')
+    except (OSError, UnicodeError, LookupError) as e:
+        return _error(f'Failed to read {filename}: {e}')
 
     # Format the SQL before opening the destination. Opening it truncates
     # the file, so a formatting error would otherwise leave it empty.

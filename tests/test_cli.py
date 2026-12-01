@@ -24,6 +24,23 @@ def test_main_help():
     assert exinfo.value.code == 0
 
 
+@pytest.mark.parametrize('stdin', [False, True])
+@pytest.mark.parametrize('encoding', ['utf-8', 'unknown-sql-encoding'])
+def test_invalid_input_encoding(tmp_path, stdin, encoding):
+    file = tmp_path / 'invalid.sql'
+    file.write_bytes(b"SELECT '\xff';")
+    result = subprocess.run(
+        [sys.executable, '-m', 'sqlparse', '--encoding', encoding,
+         '-' if stdin else str(file)],
+        input=file.read_bytes() if stdin else None,
+        capture_output=True,
+    )
+    assert result.returncode == 1
+    assert result.stdout == b''
+    assert result.stderr.startswith(b'[ERROR] Failed to read ')
+    assert b'Traceback' not in result.stderr
+
+
 def test_valid_args(filepath):
     # test doesn't abort
     path = filepath('function.sql')
